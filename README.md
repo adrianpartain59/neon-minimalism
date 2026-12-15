@@ -76,6 +76,8 @@ Velox, Showroom, Mirage and Hush are made up. The car and the person are generat
 in SVG. The fonts
 (Barlow Condensed and Barlow Semi Condensed) load from Google Fonts under the OFL.
 
-Made by [Adrian Partain](https://github.com/adrianpartain59). Also see
-[cyberpunk](https://github.com/adrianpartain59/cyberpunk), the same idea for a different look, and
-[Tenfold](https://github.com/adrianpartain59/tenfold), for ten design variations of any screen. MIT licence.
+The car page was picked from twenty versions made with [Tenfold](https://github.com/adrianpartain59/tenfold), a skill that
+makes variations of any screen. This skill is that page turned into steps you can repeat. Also see
+[cyberpunk](https://github.com/adrianpartain59/cyberpunk), the same idea for a different look.
+
+Made by [Adrian Partain](https://github.com/adrianpartain59). MIT licence.
