@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <!-- HUSH ONE: matte black headphones, front view. Drawn for this template; use it for anything. -->
+  <defs>
+    <linearGradient id="shell" x1="0" x2="1"><stop offset="0" stop-color="#1b1e26"/><stop offset=".25" stop-color="#0b0c11"/><stop offset="1" stop-color="#050609"/></linearGradient>
+    <linearGradient id="pad" x1="0" x2="1"><stop offset="0" stop-color="#030406"/><stop offset=".45" stop-color="#101218"/><stop offset="1" stop-color="#050609"/></linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171a22"/><stop offset=".4" stop-color="#08090d"/><stop offset="1" stop-color="#040508"/></linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="soft" x="-200%" y="-20%" width="500%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+    <g id="cup">
+      <path d="M300 452 C300 430 292 420 292 398" fill="none" stroke="#0c0e14" stroke-width="30" stroke-linecap="round"/>
+      <path d="M287 452 C287 430 279 420 279 398" fill="none" stroke="#8d96a8" stroke-opacity=".5" stroke-width="2"/>
+      <g transform="rotate(5 300 610)">
+        <rect x="318" y="462" width="92" height="300" rx="46" fill="url(#pad)"/>
+        <path d="M352 486 C340 540 340 684 352 738" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="3"/>
+        <rect x="262" y="446" width="74" height="332" rx="34" fill="#07080c"/>
+        <path d="M264 470 C190 476 184 560 184 612 C184 664 190 748 264 754 L300 740 L300 484 Z" fill="url(#shell)"/>
+        <path d="M262 471 C192 478 186 560 186 612 C186 664 192 746 262 753" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="2"/>
+        <path d="M300 452 V772" stroke="url(#line)" stroke-width="2"/>
+        <path d="M214 548 C208 590 208 634 214 676" fill="none" stroke="#dfeaff" stroke-width="16" stroke-linecap="round" filter="url(#soft)" opacity=".7"/>
+        <path d="M214 548 C208 590 208 634 214 676" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      </g>
+    </g>
+  </defs>
+  <path d="M300 420 C310 150 890 150 900 420" fill="none" stroke="url(#band)" stroke-width="46" stroke-linecap="round"/>
+  <path d="M332 410 C350 196 850 196 868 410" fill="none" stroke="#0a0b10" stroke-width="26" stroke-linecap="round"/>
+  <path d="M352 330 C410 182 790 182 848 330" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="3"/>
+  <path d="M420 224 C500 186 700 186 780 224" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3.5" stroke-linecap="round"/>
+  <use href="#cup"/><use href="#cup" transform="matrix(-1 0 0 1 1200 0)"/>
+</svg>

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUSH ONE</title>
+<!-- Neon minimalism: one subject, one color, one light. One file, no build step; put the subject (a cutout with a
+     transparent background) next to it. Open it through a server (python3 -m http.server), not as file://, because the
+     script reads the subject's pixels to light them. Every block of the CSS is explained in references/look.md. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,800&family=Barlow+Semi+Condensed:wght@500;600;700&display=block">
+<style>
+/* ===== The knobs ===== */
+:root {
+  --neon: #1463ff;            /* the ONE color. Everything below is this, mixed with black or white. */
+  --w: 760;                   /* how wide the subject image is on a 1440 x 810 screen */
+  --ground: 640;              /* where its lowest point stands on that screen (of 810) */
+  --horizon: 63%;             /* where the wall turns into floor */
+
+  --lamp: color-mix(in oklab, var(--neon) 45%, white);      /* the tube's light on things close to it */
+  --ink: color-mix(in oklab, var(--neon) 3%, white);
+  --ink-2: color-mix(in oklab, var(--neon) 14%, #ccd2de);   /* small labels */
+  --black: color-mix(in oklab, var(--neon) 7%, black);
+  --u: min(100vw / 1440, 100svh / 810);                     /* 1 design pixel */
+  --ratio: 4 / 3; --contact: .87;                           /* the image's shape and its lowest visible point: the script measures both */
+}
+
+/* ===== Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--black); color: var(--ink); -webkit-font-smoothing: antialiased; font-family: "Barlow Semi Condensed", system-ui, sans-serif; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+/* ===== The room. z-order: wall and floor 0, words 1, tube 3, subject 4, text 6, grain 9 ===== */
+.neon { position: relative; height: 100svh; min-height: 480px; overflow: hidden; isolation: isolate; background: var(--black);
+  --cx: 50%; --cy: 24%; }                                   /* the tube's crown; the script measures it */
+.wall, .wall-lit, .floor, .floor-lit, .grain { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.wall { background: radial-gradient(ellipse calc(1100 * var(--u)) calc(740 * var(--u)) at 50% 42%,
+  color-mix(in oklab, var(--neon) 34%, black), color-mix(in oklab, var(--neon) 24%, black) 45%, var(--black)); }
+/* what the tube adds to the wall: brightest right behind it, gone by the corners */
+.wall-lit { background:
+  radial-gradient(ellipse calc(330 * var(--u)) calc(230 * var(--u)) at var(--cx) calc(var(--cy) + 2%), color-mix(in oklab, var(--lamp) 38%, transparent), color-mix(in oklab, var(--lamp) 17%, transparent) 42%, transparent),
+  radial-gradient(ellipse calc(470 * var(--u)) calc(390 * var(--u)) at var(--cx) calc(var(--cy) + 16%), color-mix(in oklab, var(--neon) 92%, transparent), color-mix(in oklab, var(--neon) 46%, transparent) 42%, color-mix(in oklab, var(--neon) 8%, transparent) 78%, transparent),
+  radial-gradient(ellipse calc(1150 * var(--u)) calc(760 * var(--u)) at var(--cx) calc(var(--cy) + 14%), color-mix(in oklab, var(--neon) 56%, transparent), color-mix(in oklab, var(--neon) 24%, transparent) 42%, transparent); }
+/* black glass: the wall runs into a near-black floor with no line between them */
+.floor { top: var(--horizon); background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--black) 58%, transparent) 16%, color-mix(in srgb, var(--black) 88%, transparent) 36%, color-mix(in oklab, var(--neon) 3%, black)); }
+/* the lit wall mirrored in the glass on each side of the subject, which blocks the middle */
+.floor-lit { top: var(--horizon); background:
+  radial-gradient(ellipse calc(230 * var(--u)) calc(34 * var(--u)) at calc(50% - 440 * var(--u)) calc(66 * var(--u)), color-mix(in oklab, var(--neon) 42%, transparent), transparent),
+  radial-gradient(ellipse calc(230 * var(--u)) calc(34 * var(--u)) at calc(50% + 440 * var(--u)) calc(66 * var(--u)), color-mix(in oklab, var(--neon) 38%, transparent), transparent); }
+/* grain hides banding in the dark gradients; you should never notice it */
+.grain { z-index: 9; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* ===== The name: huge, slanted, behind the subject, lit by the tube (a radial on its crown, never a top-to-bottom fade) =====
+   The script sizes both words together (--fs) so the longer one fits, and aims the light (--at). */
+.word { position: absolute; z-index: 1; white-space: nowrap; font: italic 800 calc(var(--fs, 298) * var(--u)) / 1 "Barlow Condensed", sans-serif; letter-spacing: -.0125em; text-transform: uppercase;
+  top: calc(var(--base) * var(--u) - .8585em); padding: 0 .12em 0 .04em; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: radial-gradient(ellipse calc(1070 * var(--u)) calc(830 * var(--u)) at var(--at, 50% 0), color-mix(in oklab, var(--neon) 62%, #8b93ad), color-mix(in oklab, var(--neon) 62%, #232a44) 75%, color-mix(in oklab, var(--neon) 50%, black)); }
+.word::after { content: attr(data-t); position: absolute; inset: 0; padding: inherit; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: radial-gradient(ellipse calc(1070 * var(--u)) calc(830 * var(--u)) at var(--at, 50% 0), color-mix(in oklab, var(--neon) 13%, white), color-mix(in oklab, var(--neon) 22%, white) 17%, color-mix(in oklab, var(--neon) 52%, white) 40%, color-mix(in oklab, var(--neon) 86%, white) 66%, var(--neon)); }
+.word.first { --base: 333; left: calc(50% - 650 * var(--u)); }
+.word.second { --base: 657; right: calc(50% - 665 * var(--u)); }
+.word.only { --base: 420; left: 50%; transform: translateX(-50%); }
+
+/* ===== The subject and its light ===== */
+.stage { position: absolute; left: calc(50% - var(--w) / 2 * var(--u)); width: calc(var(--w) * var(--u)); aspect-ratio: var(--ratio);
+  --h: calc(var(--w) / (var(--ratio))); top: calc((var(--ground) - var(--contact) * var(--h)) * var(--u)); }
+.stage > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.stage svg { overflow: visible; z-index: 3; pointer-events: none; }
+.stage .halo { z-index: 2; mix-blend-mode: screen; }
+.subject, .rim { z-index: 4; }
+.rim { mix-blend-mode: screen; pointer-events: none; }
+.shadow { z-index: 0; top: calc(var(--contact) * 100% - 5%) !important; height: 10% !important; background: radial-gradient(closest-side, #000, rgba(0, 0, 0, .75) 50%, transparent); }
+.mirror { z-index: 0; top: calc(var(--contact) * 100%) !important; height: 41% !important; mix-blend-mode: screen; pointer-events: none; }
+
+/* A tall, narrow subject (a bottle, a lamp, a phone): class="neon tall" */
+.tall { --w: 345; --ground: 725; --horizon: 80%; }
+.tall .word.second { right: calc(50% - 610 * var(--u)); }
+
+/* A subject the photo cuts off (a person from the chest up) can't stand on a floor: use class="neon cropped". It runs off
+   the bottom of the screen instead, into the dark, and the floor, its shadow and its mirror go. */
+.cropped { --w: 500; --ground: 905; } .cropped .word.only { --base: 430; }
+.cropped .floor, .cropped .floor-lit, .cropped .shadow, .cropped .mirror { display: none; }
+.cropped::after { content: ""; position: absolute; inset: 58% 0 0; z-index: 5; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--black) 82%, transparent) 40%, var(--black)); }
+
+/* ===== Ignition: the gas stutters once, then the light blooms out and holds ===== */
+.lit, .gas, .word::after { opacity: 0; }
+.on .lit, .on .word::after { animation: light 1.25s both; }
+.on .gas { animation: gas 1.25s both; }
+@keyframes gas { 0% { opacity: 0 } 5%, 14% { opacity: 1 } 16%, 28% { opacity: .06 } 31% { opacity: .9; animation-timing-function: cubic-bezier(.16, 1, .3, 1) } 100% { opacity: 1 } }
+@keyframes light { 0% { opacity: 0 } 6%, 14% { opacity: .5 } 17%, 28% { opacity: .04 } 33% { opacity: .42; animation-timing-function: cubic-bezier(.16, 1, .3, 1) } 100% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .on .lit, .on .gas, .on .word::after { animation: none; opacity: 1; } }
+
+/* ===== Text: five styles with the giant word. Flat, black or white, no boxes, no glow ===== */
+.bar, .foot { position: absolute; z-index: 6; left: calc(52 * var(--u)); right: calc(52 * var(--u)); display: flex; justify-content: space-between; }
+.bar { top: calc(46 * var(--u)); align-items: center; }
+.brand { font: italic 600 max(18px, 30 * var(--u)) / 1 "Barlow Condensed", sans-serif; letter-spacing: .15em; text-transform: uppercase; }
+.links { display: flex; align-items: center; gap: calc(40 * var(--u)); font: 600 max(12px, 14.5 * var(--u)) / 1 "Barlow Semi Condensed", sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+.links .box { border: max(1px, 2 * var(--u)) solid color-mix(in srgb, var(--ink) 70%, transparent); padding: .72em 1.2em; }
+.foot { bottom: calc(52 * var(--u)); align-items: flex-end; }
+.say { max-width: calc(380 * var(--u)); font: 500 max(14px, 18 * var(--u)) / 1.4 "Barlow Semi Condensed", sans-serif; color: var(--ink-2); margin-bottom: calc(20 * var(--u)); }
+.go { display: inline-block; background: var(--ink); color: #0a0d16; font: 700 max(13px, 18 * var(--u)) / 1 "Barlow Semi Condensed", sans-serif; letter-spacing: .15em; text-transform: uppercase; padding: .66em 1.4em; }
+.go:hover { background: #fff; }
+.more { display: inline-block; margin-left: calc(26 * var(--u)); padding-bottom: .4em; border-bottom: 1px solid color-mix(in srgb, var(--ink) 50%, transparent); font: 600 max(12px, 14.5 * var(--u)) / 1 "Barlow Semi Condensed", sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+.facts { display: flex; gap: calc(30 * var(--u)); text-align: center; list-style: none; }
+.facts li + li { border-left: max(1px, 2 * var(--u)) solid color-mix(in srgb, var(--ink) 30%, transparent); padding-left: calc(30 * var(--u)); }
+.facts b { display: block; font: 700 max(20px, 36 * var(--u)) / 1 "Barlow Semi Condensed", sans-serif; letter-spacing: .02em; }
+.facts span { display: block; margin-top: .5em; font: 600 max(10px, 12.5 * var(--u)) / 1 "Barlow Semi Condensed", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); }
+
+/* ===== Phone: the same pieces, stacked for a tall screen ===== */
+@media (max-width: 700px), (orientation: portrait) and (max-width: 1100px) {
+  :root { --u: min(100vw / 390, 100svh / 844); --w: 400; --ground: 560; --horizon: 60%; }
+  .word.first { --base: 346; left: calc(50% - 184 * var(--u)); }
+  .word.second { --base: 590; right: calc(50% - 184 * var(--u)); }
+  .word.only { --base: 330; }
+  .tall { --w: 205; --ground: 528; --horizon: 64%; } .tall .word.first { --base: 178; } .tall .word.second { --base: 572; right: calc(50% - 184 * var(--u)); }
+  .cropped { --w: 320; --ground: 625; } .cropped .word.only { --base: 205; } .cropped::after { inset: 45% 0 0; }
+  .wall { background: radial-gradient(ellipse calc(420 * var(--u)) calc(520 * var(--u)) at 50% 42%, color-mix(in oklab, var(--neon) 34%, black), color-mix(in oklab, var(--neon) 24%, black) 45%, var(--black)); }
+  .wall-lit { background:
+    radial-gradient(ellipse calc(170 * var(--u)) calc(130 * var(--u)) at var(--cx) calc(var(--cy) + 2%), color-mix(in oklab, var(--lamp) 38%, transparent), color-mix(in oklab, var(--lamp) 15%, transparent) 42%, transparent),
+    radial-gradient(ellipse calc(250 * var(--u)) calc(230 * var(--u)) at var(--cx) calc(var(--cy) + 12%), color-mix(in oklab, var(--neon) 92%, transparent), color-mix(in oklab, var(--neon) 42%, transparent) 42%, color-mix(in oklab, var(--neon) 8%, transparent) 78%, transparent),
+    radial-gradient(ellipse calc(420 * var(--u)) calc(430 * var(--u)) at var(--cx) calc(var(--cy) + 12%), color-mix(in oklab, var(--neon) 46%, transparent), color-mix(in oklab, var(--neon) 18%, transparent) 42%, transparent); }
+  .word { background-image: radial-gradient(ellipse calc(390 * var(--u)) calc(360 * var(--u)) at var(--at, 50% 0), color-mix(in oklab, var(--neon) 62%, #8b93ad), color-mix(in oklab, var(--neon) 62%, #232a44) 75%, color-mix(in oklab, var(--neon) 50%, black)); }
+  .word::after { background-image: radial-gradient(ellipse calc(390 * var(--u)) calc(360 * var(--u)) at var(--at, 50% 0), color-mix(in oklab, var(--neon) 13%, white), color-mix(in oklab, var(--neon) 22%, white) 20%, color-mix(in oklab, var(--neon) 52%, white) 46%, color-mix(in oklab, var(--neon) 86%, white) 74%, var(--neon)); }
+  .bar { top: calc(26 * var(--u)); } .bar, .foot { left: calc(22 * var(--u)); right: calc(22 * var(--u)); }
+  .brand { font-size: calc(22 * var(--u)); } .links a:not(.box) { display: none; } .links .box { font-size: 12px; }
+  .foot { bottom: calc(34 * var(--u)); flex-direction: column-reverse; align-items: stretch; gap: calc(22 * var(--u)); }
+  .say { max-width: none; font-size: 15px; margin-bottom: 14px; } .go { display: block; text-align: center; font-size: 15px; padding: .95em; }
+  .more { display: block; width: fit-content; margin: 18px auto 0; }
+  .facts { justify-content: space-between; gap: 0; } .facts li { flex: 1; } .facts li + li { padding-left: 0; }
+  .facts b { font-size: calc(26 * var(--u)); } .facts span { font-size: 10px; }
+}
+</style>
+<noscript><style>.lit, .word::after { opacity: 1 !important; }</style></noscript>
+</head>
+<body>
+
+<!-- data-tube: the light's path, in the subject image's own pixels. Start and end it BEHIND the subject, on two real points
+     (mirror to mirror, cup to cup, shoulder to shoulder), so the light looks plugged into it.
+     Tall subject: class="neon tall". A person or anything the photo cuts off: class="neon cropped".
+     One-word name: a single <span class="word only">. Two words: .first and .second. data-t repeats the text. -->
+<section class="neon" id="neon" data-tube="M 236 640 A 400 400 0 1 1 964 640">
+  <div class="wall"></div><div class="wall-lit lit"></div><div class="floor"></div><div class="floor-lit lit"></div>
+
+  <header class="bar">
+    <a class="brand" href="#">Hush</a>
+    <nav class="links" aria-label="Main"><a href="#">Sound</a><a href="#">Design</a><a href="#">Support</a><a class="box" href="#">Buy</a></nav>
+  </header>
+
+  <h1 aria-label="Hush One"><span class="word first" data-t="Hush" aria-hidden="true">Hush</span> <span class="word second" data-t="One" aria-hidden="true">One</span></h1>
+
+  <div class="stage">
+    <div class="shadow"></div>
+    <canvas class="mirror" aria-hidden="true"></canvas>
+    <img class="subject" src="subject.png" alt="Black headphones, front on">
+    <canvas class="rim lit" aria-hidden="true"></canvas>
+  </div>
+
+  <footer class="foot">
+    <div><p class="say">Headphones that start with silence and add only what you asked for.</p><a class="go" href="#">Pre-order</a><a class="more" href="#">Hear it</a></div>
+    <ul class="facts"><li><b>40 h</b><span>Battery</span></li><li><b>212 g</b><span>Weight</span></li><li><b>$349</b><span>Ships March</span></li></ul>
+  </footer>
+  <div class="grain"></div>
+</section>
+
+<script>
+/* Draws the tube, then works out what it lights: the subject's edges that face it, the words, the wall and the floor. */
+(() => {
+  const root = document.getElementById('neon'), stage = root.querySelector('.stage'), img = root.querySelector('.subject');
+  const NS = 'http://www.w3.org/2000/svg', smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  let crown = null, points = [];
+
+  // ---- the tube: light on the air around it, the unlit glass, the lit gas, and the dark sockets it plugs into ----
+  function tube(W, H) {
+    const d = root.dataset.tube, k = W / 420, neon = 'var(--neon)', lamp = 'var(--lamp)';
+    const svg = (cls, body) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); s.innerHTML = body; stage.prepend(s); return s; };
+    const line = (w, color, o = 1, more = '') => `<path d="${d}" fill="none" stroke-width="${w * k}" style="stroke:${color}" stroke-opacity="${o}" ${more}/>`;
+    const blur = (id, s) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-W}" y="${-H}" width="${3 * W}" height="${3 * H}" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${s * k}"/></filter>`;
+    svg('sockets', line(10, 'color-mix(in oklab, var(--neon) 6%, #05060c)', 1, 'pathLength="100" stroke-dasharray="3.2 93.6 3.2 100"'));
+    svg('gas', line(6.6, neon) + line(3.6, 'color-mix(in oklab, var(--neon) 50%, white)') + line(1.7, 'color-mix(in oklab, var(--neon) 3%, white)'));
+    const glass = svg('glass', line(6.6, 'color-mix(in oklab, var(--neon) 24%, black)', .8) + line(1.2, lamp, .22));
+    svg('halo lit', `<defs>${blur('b30', 30)}${blur('b10', 10)}${blur('b3', 3)}</defs>` + line(30, neon, .9, 'filter="url(#b30)"') + line(12, neon, .8, 'filter="url(#b10)"') + line(8, 'color-mix(in oklab, var(--neon) 80%, white)', .9, 'filter="url(#b3)"'));
+    const p = glass.querySelector('path'), L = p.getTotalLength();
+    points = Array.from({ length: 160 }, (_, i) => { const q = p.getPointAtLength(L * i / 159); return [q.x, q.y]; });
+    const top = Math.min(...points.map(q => q[1])), high = points.filter(q => q[1] < top + H * .12);
+    crown = [high.reduce((s, q) => s + q[0], 0) / high.length / W, top / H];
+  }
+
+  // ---- light on the subject: every edge that faces the nearest bit of tube, fading with distance; and the glass floor's mirror ----
+  function light(W, H) {
+    const cw = Math.min(1400, W), s = cw / W, ch = Math.round(H * s), c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, cw, ch);
+    let px; try { px = g.getImageData(0, 0, cw, ch).data; } catch (e) { console.warn('neon: open this page through a server; file:// blocks reading the subject, so it has no rim light or reflection'); return; }
+    // measure the image: its shape, and the lowest row that has a real piece of the subject in it
+    let foot = ch; if (!root.classList.contains('cropped')) for (let y = ch - 1, hit = 0; y > 0 && !hit; y--) { for (let x = 0; x < cw; x++) if (px[(y * cw + x) * 4 + 3] > 127) hit++; if (hit > cw * .02) foot = y + 1; else hit = 0; }
+    stage.style.setProperty('--ratio', `${W} / ${H}`); stage.style.setProperty('--contact', (foot / ch).toFixed(4));
+    const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); const css = v => { const t = document.createElement('i'); t.style.color = v; root.append(t); const out = getComputedStyle(t).color; t.remove(); probe.clearRect(0, 0, 1, 1); probe.fillStyle = out; probe.fillRect(0, 0, 1, 1); return probe.getImageData(0, 0, 1, 1).data; };
+    const near = css('color-mix(in oklab, var(--neon) 18%, white)'), far = css('var(--neon)'), k = cw / 1536;
+    const a = (x, y) => { x |= 0; y |= 0; return x < 0 || y < 0 || x >= cw || y >= ch ? 0 : px[(y * cw + x) * 4 + 3] / 255; };
+    // which way the light comes from at every spot: the tube's visible points, the near ones counting most, so it turns smoothly
+    const seen = points.map(q => [q[0] * s, q[1] * s]).filter(q => a(q[0], q[1]) < .5), cell = 16, nx = Math.ceil(cw / cell) + 1, ny = Math.ceil(ch / cell) + 1, field = new Float32Array(nx * ny * 3);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      let sx = 0, sy = 0, best = 1e12; for (const [x, y] of seen) { const dx = x - i * cell, dy = y - j * cell, q = dx * dx + dy * dy, w = 1 / (q + 400 * k * k) ** 2; sx += dx * w; sy += dy * w; if (q < best) best = q; }
+      const n = Math.hypot(sx, sy) || 1; field.set([sx / n, sy / n, Math.sqrt(best)], (j * nx + i) * 3);
+    }
+    const thin = new ImageData(cw, ch), wide = new ImageData(cw, ch);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const i = (y * cw + x) * 4, al = px[i + 3] / 255; if (al < .02) continue;
+      const gx = x / cell, gy = y / cell, x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, n = (y0 * nx + x0) * 3, at = c => (field[n + c] * (1 - fx) + field[n + 3 + c] * fx) * (1 - fy) + (field[n + nx * 3 + c] * (1 - fx) + field[n + nx * 3 + 3 + c] * fx) * fy;
+      const ux = at(0), uy = at(1), fall = 1 / (1 + (at(2) / (290 * k)) ** 2);
+      const e1 = al * (1 - a(x + ux * 6 * k, y + uy * 6 * k)), e2 = al * (1 - a(x + ux * 24 * k, y + uy * 24 * k));
+      if (e1 > 0) thin.data.set([near[0], near[1], near[2], e1 * fall * 255], i);
+      if (e2 > 0) wide.data.set([far[0], far[1], far[2], e2 * fall * 220], i);
+    }
+    const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = ch; const tg = tmp.getContext('2d');
+    const rim = root.querySelector('.rim'), rg = rim.getContext('2d'); rim.width = cw; rim.height = ch;
+    for (const [data, b] of [[wide, 5], [thin, .9]]) { tg.putImageData(data, 0, 0); rg.filter = `blur(${b * k}px)`; rg.drawImage(tmp, 0, 0); }
+    rg.filter = 'none'; rg.globalCompositeOperation = 'destination-in'; rg.drawImage(c, 0, 0);
+
+    // the mirror: only what is bright reflects in black glass; smeared down, fading with depth
+    const y0 = foot, mh = Math.round(.41 * ch), lights = new ImageData(cw, ch);
+    for (let i = 0; i < px.length; i += 4) { const l = .3 * px[i] + .59 * px[i + 1] + .11 * px[i + 2]; if (l > 60) lights.data.set([px[i], px[i + 1], px[i + 2], smooth(60, 210, l) * px[i + 3]], i); }
+    tg.putImageData(lights, 0, 0);
+    const m = root.querySelector('.mirror'), mg = m.getContext('2d'); m.width = cw; m.height = mh;
+    const flip = (f, o) => { mg.save(); mg.filter = f; mg.globalAlpha = o; mg.setTransform(1, 0, 0, -1, 0, y0); mg.drawImage(tmp, 0, 0); mg.restore(); };
+    flip(`blur(${7 * k}px)`, .9); flip(`blur(${2 * k}px)`, .35); mg.globalCompositeOperation = 'lighter'; flip(`blur(${16 * k}px)`, .5);
+    const fade = mg.createLinearGradient(0, 0, 0, mh); fade.addColorStop(0, '#000'); fade.addColorStop(.6, 'rgba(0,0,0,.6)'); fade.addColorStop(1, 'transparent');
+    mg.globalCompositeOperation = 'destination-in'; mg.fillStyle = fade; mg.fillRect(0, 0, cw, mh);
+  }
+
+  // ---- the words: one size for both, as big as fits; then aim the tube's light at them and the wall ----
+  function fit() {
+    const r = root.getBoundingClientRect(), st = stage.getBoundingClientRect(), u = st.width / parseFloat(getComputedStyle(stage).getPropertyValue('--w')), phone = r.width < r.height;
+    const words = [...root.querySelectorAll('.word')], room = w => w.classList.contains('only') ? (phone ? 366 : 1310) : w.classList.contains('first') ? (phone ? 320 : 800) : (phone ? 300 : 640);
+    const max = words[0].classList.contains('only') ? (phone ? 240 : 470) : (phone ? 160 : 298); let fs = max;
+    root.style.setProperty('--fs', max); for (const w of words) fs = Math.min(fs, max * room(w) / (w.getBoundingClientRect().width / u)); root.style.setProperty('--fs', fs.toFixed(2));
+    const x = st.left + crown[0] * st.width, y = st.top + crown[1] * st.height;
+    root.style.setProperty('--cx', `${((x - r.left) / r.width * 100).toFixed(2)}%`); root.style.setProperty('--cy', `${((y - r.top) / r.height * 100).toFixed(2)}%`);
+    for (const w of words) { const b = w.getBoundingClientRect(); w.style.setProperty('--at', `${(x - b.left).toFixed(1)}px ${(y - b.top).toFixed(1)}px`); }
+  }
+
+  let lit = false; const on = () => { if (!lit) { lit = true; root.classList.add('on'); } };
+  Promise.all([img.decode(), document.fonts.ready]).then(() => { const W = img.naturalWidth, H = img.naturalHeight; tube(W, H); light(W, H); fit(); addEventListener('resize', fit); requestAnimationFrame(on); }).catch(e => console.error('neon: the subject image did not load', e));
+  setTimeout(on, 2500);                                     // never stay dark
+})();
+</script>
+</body>
+</html>
